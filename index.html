@@ -4,48 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hood Ninjas Dashboard</title>
-<meta name="claude:search" content="Liga-Dashboard für eine NBA-Fantasy-Liga mit fünf Teams im Format Season Points. Zeigt die Tabelle mit Fantasy-Punkten plus Side-Bet-Bonus, den Rückstand auf Platz 1 , die Punkte je Statistik-Kategorie und die hochgerechneten Spiele pro Positions-Slot gegenüber dem Limit von 82, 90 oder 100. Tipps für Champion, Scoring-Champion und MVP lassen sich eintragen und als richtig markieren. Sportliche Anzeigetafel-Optik mit Holzparkett-Farben.">
+<meta name="claude:search" content="Liga-Dashboard für eine NBA-Fantasy-Liga mit fünf Teams im Format Season Points. Zeigt die Tabelle mit Fantasy-Punkten plus Side-Bet-Bonus, den Rückstand auf Platz 1 , die Punkte je Statistik-Kategorie und die hochgerechneten Spiele pro Positions-Slot gegenüber dem Limit von 82, 90 oder 100. Tipps für Champion, Scoring-Champion und MVP lassen sich eintragen und als richtig markieren. Dunkle Basketball-Arena-Optik: im Hintergrund wechseln beim Scrollen Fotos von Michael Jordan, LeBron James und Stephen Curry.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: lockerer Liga-Stammtisch, aber Zahlen sauber wie eine Anzeigetafel
-   IDEA: die Anzeigetafel über dem Parkett
+   IDEA: die Anzeigetafel in der Arena, dahinter die GOATs (MJ → LeBron → Steph, wechselt beim Scrollen)
    PICTURE: Balken-Rennen der fünf Teams, groß im ersten Screen
    COLOUR and TYPE: Parkett-Ahorn, Tinte, Basketball-Orange; Barlow Condensed für Zahlen
    LAYOUT: Titel, Rennen, Tabelle, Side-Bets, Kategorien – eine Spalte */
-:root{color-scheme:light dark;--bg:light-dark(#fbf7f0,#15120f);--wood:light-dark(#efd9b0,#2a2118);--ink:light-dark(#16130f,#f3ece1);--mut:light-dark(#6b6157,#a89c8d);--line:light-dark(#e2d6c4,#3a3027);--or:#e8590c;--card:light-dark(#fff,#1e1915)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:light-dark(#fbf7f0,#15120f);--wood:light-dark(#efd9b0,#2a2118);--ink:light-dark(#16130f,#f3ece1);--mut:light-dark(#6b6157,#a89c8d);--line:light-dark(#e2d6c4,#3a3027);--or:#e8590c;--card:light-dark(#fff,#1e1915)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#0b0907;color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1000px;margin:0 auto}
 h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700}
 h2{font-size:28px;line-height:1.1;margin:0 0 6px}.sub{color:var(--mut);margin:0 0 18px;font-size:15px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th{font-size:13px;color:var(--mut);font-weight:600}
+/* --- Basketball-Hintergrund: drei Fotos, wechseln je nach Scroll-Position --- */
+.stage{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#0b0907}
+.shot{position:absolute;inset:0;opacity:0;transition:opacity 1.1s ease,transform 6s ease;transform:scale(1.06)}
+.shot.on{opacity:1;transform:scale(1)}
+.shot .no{position:absolute;right:-2vw;bottom:-6vh;font:700 clamp(260px,55vw,720px)/.8 "Barlow Condensed",sans-serif;color:transparent;-webkit-text-stroke:3px rgba(232,89,12,.35);letter-spacing:-.04em}
+.shot .ph{position:absolute;inset:0;background-size:cover;background-position:center 20%;background-repeat:no-repeat;filter:saturate(.9) contrast(1.05)}
+.stage::after{content:"";position:absolute;inset:0;background:
+ radial-gradient(120% 90% at 85% 10%,rgba(11,9,7,.15),rgba(11,9,7,.75) 60%,rgba(11,9,7,.92)),
+ linear-gradient(90deg,rgba(11,9,7,.85),rgba(11,9,7,.35) 70%,rgba(11,9,7,.55))}
+.court{position:absolute;inset:0;opacity:.13;pointer-events:none}
+.who{position:fixed;right:16px;bottom:16px;z-index:5;display:flex;align-items:center;gap:10px;background:rgba(20,15,11,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(232,89,12,.45);border-radius:99px;padding:6px 14px 6px 6px;font:600 14px Barlow,sans-serif;color:#f3ece1}
+.who span.n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--or);font:700 18px "Barlow Condensed",sans-serif;color:#fff}
+.dots{display:flex;gap:5px;margin-left:4px}.dots i{width:7px;height:7px;border-radius:50%;background:#5a4a36;transition:background .4s}.dots i.on{background:var(--or)}
+/* Inhalte als Glas-Karten über dem Foto */
+.band>.wrap{background:rgba(22,17,13,.80);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:clamp(18px,3vw,32px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+h2{text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:22px;height:22px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a3d,#e8590c 55%,#a63c06);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.35)}
+h2::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--or),transparent);margin-left:6px}
+.credit{font-size:12px;color:var(--mut);text-align:center;padding:0 16px 80px}
+.credit a{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.hero{background:var(--wood);position:relative}
-.hero h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+.hero{position:relative;padding-top:clamp(40px,8vw,110px)}
+.hero>.wrap{background:linear-gradient(135deg,rgba(232,89,12,.18),rgba(22,17,13,.82) 45%)}
+.kicker{font:700 14px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--or);margin:0 0 6px}
+.hero h1{font-size:clamp(40px,8vw,76px);line-height:.95;margin:0;text-wrap:balance;text-transform:uppercase;letter-spacing:.01em}
+.hero h1 em{font-style:normal;color:var(--or)}
 .hero .sub{color:light-dark(#5a4a36,#bfae98);margin-top:6px}
 .race{display:grid;gap:12px;margin-top:22px}
 .row{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}
-.rk{font:700 24px "Barlow Condensed",sans-serif;color:light-dark(#5a4a36,#bfae98)}
-.lane{background:light-dark(#f7ead0,#1d1712);border-radius:6px;overflow:hidden;position:relative;height:52px}
+.rk{font:700 26px "Barlow Condensed",sans-serif;color:var(--or)}
+.lane{background:repeating-linear-gradient(90deg,#2a2018 0 38px,#251c15 38px 76px);border-radius:6px;overflow:hidden;position:relative;height:52px}
 .fill{position:absolute;inset:0 auto 0 0;background:light-dark(#16130f,#f3ece1);border-radius:6px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .bonus{position:absolute;top:0;bottom:0;background:var(--or)}
 .lbl{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 14px;gap:10px;color:light-dark(#fff,#16130f);mix-blend-mode:normal}
 .lbl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.lbl .num{font-size:24px}
+.lbl .num{font-size:22px;background:#16130f;color:#f3ece1;border-radius:6px;padding:0 8px;line-height:32px}
 .you .fill{box-shadow:inset 0 0 0 3px var(--or)}
 .tag{font-size:12px;background:var(--or);color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:light-dark(#5a4a36,#bfae98)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 </style>
+<div class="stage" aria-hidden="true">
+  <div class="shot on" data-p="Michael Jordan" data-no="23"><div class="no">23</div><div class="ph" style="background-image:url(img/jordan.jpg),url('https://commons.wikimedia.org/wiki/Special:FilePath/Jordan_by_Lipofsky_16577.jpg?width=1600')"></div></div>
+  <div class="shot" data-p="LeBron James" data-no="6"><div class="no">6</div><div class="ph" style="background-image:url(img/lebron.jpg),url('https://commons.wikimedia.org/wiki/Special:FilePath/LeBron_James_(51959977144)_(cropped2).jpg?width=1600')"></div></div>
+  <div class="shot" data-p="Stephen Curry" data-no="30"><div class="no">30</div><div class="ph" style="background-image:url(img/curry.jpg),url('https://commons.wikimedia.org/wiki/Special:FilePath/Steph_Curry_P20230117AS-1347_(cropped).jpg?width=1600')"></div></div>
+  <svg class="court" viewBox="0 0 940 500" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#f3ece1" stroke-width="3">
+    <rect x="10" y="10" width="920" height="480"/><line x1="470" y1="10" x2="470" y2="490"/><circle cx="470" cy="250" r="60"/><circle cx="470" cy="250" r="20"/>
+    <rect x="10" y="170" width="190" height="160"/><circle cx="200" cy="250" r="60"/><path d="M10 30 H150 A237 237 0 0 1 150 470 H10"/><circle cx="62" cy="250" r="9"/>
+    <rect x="740" y="170" width="190" height="160"/><circle cx="740" cy="250" r="60"/><path d="M930 30 H790 A237 237 0 0 0 790 470 H930"/><circle cx="878" cy="250" r="9"/>
+  </svg>
+</div>
+<div class="who" id="who" aria-hidden="true"><span class="n" id="whoNo">23</span><span id="whoName">Michael Jordan</span><span class="dots"><i class="on"></i><i></i><i></i></span></div>
+
 <header class="band hero"><div class="wrap">
-  <h1>Hood Ninjas League</h1>
+  <p class="kicker">NBA Fantasy · Season Points</p>
+  <h1>Hood Ninjas <em>League</em></h1>
   <p class="sub">Fantasy-Punkte plus Side-Bet-Bonus · Stand 9. Dezember 2026 (aus ESPN)</p>
   <div class="race" id="race"></div>
   <div class="legend"><span><i style="background:var(--ink)"></i>Fantasy-Punkte</span><span><i style="background:var(--or)"></i>Side-Bet-Bonus</span></div>
@@ -59,7 +94,7 @@ h2{font-size:28px;line-height:1.1;margin:0 0 6px}.sub{color:var(--mut);margin:0 
 
 <style>
 .bets{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
-.bet{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.bet{background:rgba(11,9,7,.55);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .bet h3{margin:0 0 10px;font:700 20px "Barlow Condensed",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bet label{display:grid;grid-template-columns:5.5em minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--mut)}
 input[type=text],input[type=number]{font:16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
@@ -86,7 +121,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid
   <p class="note">Stand der Spiele: 9. Dezember 2026. Wer welches Roster hat, habe ich bei Lou, Jeffrey und Luca anhand der Spielzahlen zugeordnet. Bitte prüfen.</p>
 </div></section>
 
-<section class="band" style="background:light-dark(#f4ede2,#1a1612)"><div class="wrap">
+<section class="band"><div class="wrap">
   <h2>Side-Bets</h2>
   <p class="sub">Tipps eintragen und am Saisonende abhaken. Das Häkchen bringt 1.000 Punkte.</p>
   <div class="bets" id="bets"></div>
@@ -94,7 +129,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid
 </div></section>
 
 <style>
-details{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+details{margin-top:22px;background:rgba(11,9,7,.55);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
 summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 .pts{display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .pts label{font-size:14px;color:var(--mut)}
@@ -111,7 +146,16 @@ button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line
   </details>
 </div></section>
 
+<p class="credit">Hintergrundfotos: Michael Jordan (Steve Lipofsky, CC BY-SA 3.0), LeBron James (Erik Drost, CC BY 2.0), Stephen Curry (Weißes Haus, gemeinfrei), via <a href="https://commons.wikimedia.org">Wikimedia Commons</a>. Eigene Fotos: <code>img/jordan.jpg</code>, <code>img/lebron.jpg</code>, <code>img/curry.jpg</code> ablegen.</p>
+
 <script>
+{
+const shots=[...document.querySelectorAll('.shot')],dots=[...document.querySelectorAll('.dots i')];let cur=0;
+const pick=()=>{const max=document.documentElement.scrollHeight-innerHeight;const p=max>0?scrollY/max:0;const i=Math.min(shots.length-1,Math.floor(p*shots.length));if(i===cur)return;cur=i;
+ shots.forEach((s,j)=>s.classList.toggle('on',j===i));dots.forEach((d,j)=>d.classList.toggle('on',j===i));
+ document.getElementById('whoNo').textContent=shots[i].dataset.no;document.getElementById('whoName').textContent=shots[i].dataset.p};
+let tick=0;addEventListener('scroll',()=>{if(!tick){tick=1;requestAnimationFrame(()=>{tick=0;pick()})}},{passive:true});addEventListener('resize',pick);
+}
 {
 const BASE=[
  {id:'lou',gp:[29,27,23,32,32,33,23,77],n:'Big Boy Lou',o:'Lou',tot:10874,chg:89,c:[4066,-4358,1179,-1413,568,1635,2920],pr:[100,93,79,110,110,114,79,265],g:1,b:{ch:'Spurs',sc:'Shai Gilgeous-Alexander',mvp:'Nikola Jokić'}},
