@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hood Ninjas Dashboard</title>
+<meta name="claude:search" content="Liga-Dashboard für eine NBA-Fantasy-Liga mit fünf Teams im Format Season Points. Zeigt die Tabelle mit Fantasy-Punkten plus Side-Bet-Bonus, den Rückstand auf Platz 1 , die Punkte je Statistik-Kategorie und die hochgerechneten Spiele pro Positions-Slot gegenüber dem Limit von 82, 90 oder 100. Tipps für Champion, Scoring-Champion und MVP lassen sich eintragen und als richtig markieren. Sportliche Anzeigetafel-Optik mit Holzparkett-Farben.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lockerer Liga-Stammtisch, aber Zahlen sauber wie eine Anzeigetafel
+   IDEA: die Anzeigetafel über dem Parkett
+   PICTURE: Balken-Rennen der fünf Teams, groß im ersten Screen
+   COLOUR and TYPE: Parkett-Ahorn, Tinte, Basketball-Orange; Barlow Condensed für Zahlen
+   LAYOUT: Titel, Rennen, Tabelle, Side-Bets, Kategorien – eine Spalte */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f0,#15120f);--wood:light-dark(#efd9b0,#2a2118);--ink:light-dark(#16130f,#f3ece1);--mut:light-dark(#6b6157,#a89c8d);--line:light-dark(#e2d6c4,#3a3027);--or:#e8590c;--card:light-dark(#fff,#1e1915)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1000px;margin:0 auto}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px}.sub{color:var(--mut);margin:0 0 18px;font-size:15px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th{font-size:13px;color:var(--mut);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--wood);position:relative}
+.hero h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+.hero .sub{color:light-dark(#5a4a36,#bfae98);margin-top:6px}
+.race{display:grid;gap:12px;margin-top:22px}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}
+.rk{font:700 24px "Barlow Condensed",sans-serif;color:light-dark(#5a4a36,#bfae98)}
+.lane{background:light-dark(#f7ead0,#1d1712);border-radius:6px;overflow:hidden;position:relative;height:52px}
+.fill{position:absolute;inset:0 auto 0 0;background:light-dark(#16130f,#f3ece1);border-radius:6px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.bonus{position:absolute;top:0;bottom:0;background:var(--or)}
+.lbl{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 14px;gap:10px;color:light-dark(#fff,#16130f);mix-blend-mode:normal}
+.lbl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lbl .num{font-size:24px}
+.you .fill{box-shadow:inset 0 0 0 3px var(--or)}
+.tag{font-size:12px;background:var(--or);color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:light-dark(#5a4a36,#bfae98)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<header class="band hero"><div class="wrap">
+  <h1>Hood Ninjas League</h1>
+  <p class="sub">Fantasy-Punkte plus Side-Bet-Bonus · Stand 9. Dezember 2026 (aus ESPN)</p>
+  <div class="race" id="race"></div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>Fantasy-Punkte</span><span><i style="background:var(--or)"></i>Side-Bet-Bonus</span></div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>Tabelle</h2>
+  <p class="sub">Gesamt = ESPN-Punkte + 1.000 je richtigem Tipp. Pkt/Spiel = ESPN-Punkte geteilt durch alle bisher gezählten Spiele (alle Slots inkl. UTIL). „Max.“ zeigt, was noch drin ist, wenn alle offenen Tipps aufgehen.</p>
+  <div class="scroll"><table id="tab"></table></div>
+</div></section>
+
+<style>
+.bets{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.bet{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.bet h3{margin:0 0 10px;font:700 20px "Barlow Condensed",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bet label{display:grid;grid-template-columns:5.5em minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--mut)}
+input[type=text],input[type=number]{font:16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--or);justify-self:center}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+</style>
+<style>
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.seg button{margin:0;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#lim td{vertical-align:top}
+.cell b{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.cell small{color:var(--mut);font-size:13px}
+.over b{color:#d9480f}.under b{color:#2f9e44}
+.cnt{font:700 22px "Barlow Condensed",sans-serif}
+.guess{font-size:12px;color:var(--mut)}
+</style>
+<section class="band"><div class="wrap">
+  <h2 id="limTitle">Spiel-Limits</h2>
+  <p class="sub">Hochrechnung bis Saisonende laut ESPN minus Limit. Rot = mehr Spiele als erlaubt, Grün = noch Luft. „Spiele zu viel“ zählt alle Überzüge zusammen, also Spiele, die am Ende nicht mehr zählen würden. UTIL-Limit ist immer das Dreifache.</p>
+  <div class="seg" id="seg" role="group" aria-label="Limit pro Position"></div>
+  <div class="scroll"><table id="lim"></table></div>
+  <p class="note">Stand der Spiele: 9. Dezember 2026. Wer welches Roster hat, habe ich bei Lou, Jeffrey und Luca anhand der Spielzahlen zugeordnet. Bitte prüfen.</p>
+</div></section>
+
+<section class="band" style="background:light-dark(#f4ede2,#1a1612)"><div class="wrap">
+  <h2>Side-Bets</h2>
+  <p class="sub">Tipps eintragen und am Saisonende abhaken. Das Häkchen bringt 1.000 Punkte.</p>
+  <div class="bets" id="bets"></div>
+  <p class="note">Änderungen und Häkchen werden nur in diesem Browser gespeichert.</p>
+</div></section>
+
+<style>
+details{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.pts{display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.pts label{font-size:14px;color:var(--mut)}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--or);color:#fff;cursor:pointer;margin-top:12px}
+button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line);margin-left:8px}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Punkte nach Kategorie</h2>
+  <p class="sub">Was jedes Team pro Kategorie an Fantasy-Punkten holt. „Rest“ = STL, BLK, TO, PTS usw. (im Screenshot nicht sichtbar).</p>
+  <div class="scroll"><table id="cat"></table></div>
+  <details><summary>Punkte aktualisieren</summary>
+    <div class="pts" id="pts"></div>
+    <button id="save">Übernehmen</button><button class="ghost" id="reset">Auf ESPN-Stand zurück</button>
+  </details>
+</div></section>
+
+<script>
+{
+const BASE=[
+ {id:'lou',gp:[29,27,23,32,32,33,23,77],n:'Big Boy Lou',o:'Lou',tot:10874,chg:89,c:[4066,-4358,1179,-1413,568,1635,2920],pr:[100,93,79,110,110,114,79,265],g:1,b:{ch:'Spurs',sc:'Shai Gilgeous-Alexander',mvp:'Nikola Jokić'}},
+ {id:'eric',gp:[26,28,28,31,27,28,27,72],n:"Eric's Punani Destroyers",o:'Eric',tot:10701,chg:43,c:[3934,-4075,1149,-1465,463,1917,2838],you:1,pr:[90,97,97,107,93,97,93,248],b:{ch:'Thunder',sc:'Shai Gilgeous-Alexander',mvp:'Victor Wembanyama'}},
+ {id:'vas',gp:[34,28,28,25,26,28,23,75],n:'Vaseline Jackin to your girl',o:'Jeffrey',tot:9978,chg:7,c:[3672,-3898,1083,-1340,483,1508,2580],pr:[117,97,97,86,90,97,79,259],g:1,b:{ch:'Heat',sc:'Anthony Edwards',mvp:'Shai Gilgeous-Alexander'}},
+ {id:'kiki',gp:[34,31,26,31,30,27,20,60],n:"Kiki'sBBC",o:'Kilian',tot:9665,chg:31,c:[3484,-3639,890,-1123,495,1545,2178],pr:[117,107,90,107,103,93,69,207],b:{ch:'Spurs',sc:'Giannis Antetokounmpo',mvp:'Victor Wembanyama'}},
+ {id:'gan',gp:[26,23,24,23,24,21,22,66],n:'Ganetz in 7',o:'Luca',tot:8900,chg:0,c:[3366,-3468,891,-1121,460,1535,2058],pr:[90,79,83,79,83,72,76,227],g:1,b:{ch:'Spurs',sc:'Luka Dončić',mvp:'Victor Wembanyama'}}];
+const CATS=['FGM','FGA','FTM','FTA','3PM','REB','AST'],BETS=[['ch','Champion'],['sc','Scoring'],['mvp','MVP']];
+const POS=['PG','SG','SF','PF','C','G','F','UTIL'];let L=82;
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt=n=>n.toLocaleString('de-DE');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let bets=load('hn-bets',{}),pts=load('hn-pts',{});
+const T=()=>BASE.map(t=>{const b=bets[t.id]||{};const hit=BETS.filter(([k])=>b[k+'_ok']).length;const open=BETS.filter(([k])=>!b[k+'_ok']).length;const p=pts[t.id]??t.tot;const n_gp=t.gp.reduce((a,b)=>a+b,0);return{...t,p,n_gp,ppg:p/n_gp,bonus:hit*1000,g:p+hit*1000,max:p+hit*1000+open*1000}}).sort((a,b)=>b.g-a.g);
+function draw(){
+ const t=T(),bestP=Math.max(...t.map(x=>x.ppg)),top=t[0].g,scale=Math.max(...t.map(x=>x.g))*1.02;
+ document.getElementById('race').innerHTML=t.map((x,i)=>`<div class="row ${x.you?'you':''}"><span class="rk">${i+1}</span><div class="lane"><div class="fill" style="width:${x.p/scale*100}%"></div>${x.bonus?`<div class="bonus" style="left:${x.p/scale*100}%;width:${x.bonus/scale*100}%"></div>`:''}<div class="lbl"><b>${esc(x.n)}</b><span class="num">${fmt(x.g)}</span></div></div></div>`).join('');
+ document.getElementById('tab').innerHTML='<thead><tr><th>#</th><th>Team</th><th>ESPN</th><th>Bonus</th><th>Gesamt</th><th>Pkt/Spiel</th><th>Spiele</th><th>Rückstand</th><th>Max.</th><th>Heute</th></tr></thead><tbody>'+t.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.n)}</b>${x.you?'<span class="tag">Du</span>':''}<br><small style="color:var(--mut)">${esc(x.o)}</small></td><td>${fmt(x.p)}</td><td>${x.bonus?'+'+fmt(x.bonus):'–'}</td><td><b class="num" style="font-size:20px">${fmt(x.g)}</b></td><td style="${x.ppg===bestP?'color:var(--or);font-weight:600':''}">${x.ppg.toFixed(1).replace('.',',')}</td><td>${x.n_gp}</td><td>${i?'−'+fmt(top-x.g):'–'}</td><td>${fmt(x.max)}</td><td style="color:${x.chg?'#2f9e44':'var(--mut)'}">+${x.chg}</td></tr>`).join('')+'</tbody>';
+ document.getElementById('seg').innerHTML=[82,90,100].map(v=>`<button type="button" data-l="${v}" aria-pressed="${v===L}">${v} Spiele${v===82?' (aktuell)':''}</button>`).join('');
+ document.getElementById('lim').innerHTML='<thead><tr><th>#</th><th>Team</th><th>Positionen drüber</th><th>Spiele zu viel</th>'+POS.map(p=>`<th>${p}</th>`).join('')+'</tr></thead><tbody>'+BASE.map((x,i)=>{const d=x.pr.map((v,j)=>v-(j===7?3*L:L));const n=d.filter(v=>v>0).length,s=d.filter(v=>v>0).reduce((a,b)=>a+b,0);return`<tr><td>${i+1}</td><td><b>${esc(x.n)}</b>${x.you?'<span class="tag">Du</span>':''}${x.g?'<br><span class="guess">Zuordnung geschätzt</span>':''}</td><td class="cnt" style="color:${n?'#d9480f':'#2f9e44'}">${n} / 8</td><td class="cnt" style="color:${n?'#d9480f':'#2f9e44'}">${s?'+'+s:'0'}</td>`+d.map((v,j)=>`<td class="cell ${v>0?'over':'under'}"><b>${v>0?'+':v<0?'−':'±'}${Math.abs(v)}</b><small>${x.pr[j]} proj.</small></td>`).join('')+'</tr>'}).join('')+'</tbody>';
+ document.getElementById('cat').innerHTML='<thead><tr><th>#</th><th>Team</th>'+CATS.map(c=>`<th>${c}</th>`).join('')+'<th>Rest</th></tr></thead><tbody>'+BASE.map((x,i)=>{const best=CATS.map((_,j)=>Math.max(...BASE.map(y=>y.c[j])));return`<tr><td>${i+1}</td><td>${esc(x.n)}</td>`+x.c.map((v,j)=>`<td style="${v===best[j]?'color:var(--or);font-weight:600':''}">${fmt(v)}</td>`).join('')+`<td>${fmt(x.tot-x.c.reduce((a,b)=>a+b,0))}</td></tr>`}).join('')+'</tbody>';
+}
+document.getElementById('bets').innerHTML=BASE.map(t=>`<div class="bet"><h3>${esc(t.n)}</h3>`+BETS.map(([k,l])=>`<label>${l}<input type="text" id="${t.id}_${k}" data-t="${t.id}" data-k="${k}" placeholder="Tipp eintragen"><input type="checkbox" id="${t.id}_${k}_ok" data-t="${t.id}" data-k="${k}_ok" aria-label="${l}-Tipp richtig"></label>`).join('')+'</div>').join('');
+document.getElementById('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;L=+b.dataset.l;draw()});
+document.querySelectorAll('#bets input').forEach(el=>{const v=(bets[el.dataset.t]||{})[el.dataset.k];if(el.type==='checkbox')el.checked=!!v;else el.value=v||(BASE.find(t=>t.id===el.dataset.t).b[el.dataset.k]||'');el.addEventListener(el.type==='checkbox'?'change':'input',()=>{const o=bets[el.dataset.t]=bets[el.dataset.t]||{};o[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;keep('hn-bets',bets);draw()})});
+const ptsBox=document.getElementById('pts');
+const fillPts=()=>{ptsBox.innerHTML=BASE.map(t=>`<label>${esc(t.n)}<input type="number" inputmode="numeric" id="p_${t.id}" value="${pts[t.id]??t.tot}"></label>`).join('')};
+fillPts();
+document.getElementById('save').addEventListener('click',()=>{BASE.forEach(t=>{const v=parseInt(document.getElementById('p_'+t.id).value,10);if(!isNaN(v))pts[t.id]=v});keep('hn-pts',pts);draw()});
+document.getElementById('reset').addEventListener('click',()=>{pts={};keep('hn-pts',pts);fillPts();draw()});
+draw();
+}
+</script>
+</body>
+</html>
