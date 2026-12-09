@@ -138,7 +138,7 @@ button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line
 </style>
 <section class="band"><div class="wrap">
   <h2>Punkte nach Kategorie</h2>
-  <p class="sub">Was jedes Team pro Kategorie an Fantasy-Punkten holt. „Rest“ = STL, BLK, TO, PTS usw. (im Screenshot nicht sichtbar).</p>
+  <p class="sub">Was jedes Team pro Kategorie an Fantasy-Punkten holt. Orange = bester Wert der Liga in dieser Kategorie.</p>
   <div class="scroll"><table id="cat"></table></div>
   <details><summary>Punkte aktualisieren</summary>
     <div class="pts" id="pts"></div>
@@ -158,12 +158,12 @@ let tick=0;addEventListener('scroll',()=>{if(!tick){tick=1;requestAnimationFrame
 }
 {
 const BASE=[
- {id:'lou',gp:[29,27,23,32,32,33,23,77],n:'Big Boy Lou',o:'Lou',tot:10874,chg:89,c:[4066,-4358,1179,-1413,568,1635,2920],pr:[100,93,79,110,110,114,79,265],g:1,b:{ch:'Spurs',sc:'Shai Gilgeous-Alexander',mvp:'Nikola Jokić'}},
- {id:'eric',gp:[26,28,28,31,27,28,27,72],n:"Eric's Punani Destroyers",o:'Eric',tot:10701,chg:43,c:[3934,-4075,1149,-1465,463,1917,2838],you:1,pr:[90,97,97,107,93,97,93,248],b:{ch:'Thunder',sc:'Shai Gilgeous-Alexander',mvp:'Victor Wembanyama'}},
- {id:'vas',gp:[34,28,28,25,26,28,23,75],n:'Vaseline Jackin to your girl',o:'Jeffrey',tot:9978,chg:7,c:[3672,-3898,1083,-1340,483,1508,2580],pr:[117,97,97,86,90,97,79,259],g:1,b:{ch:'Heat',sc:'Anthony Edwards',mvp:'Shai Gilgeous-Alexander'}},
- {id:'kiki',gp:[34,31,26,31,30,27,20,60],n:"Kiki'sBBC",o:'Kilian',tot:9665,chg:31,c:[3484,-3639,890,-1123,495,1545,2178],pr:[117,107,90,107,103,93,69,207],b:{ch:'Spurs',sc:'Giannis Antetokounmpo',mvp:'Victor Wembanyama'}},
- {id:'gan',gp:[26,23,24,23,24,21,22,66],n:'Ganetz in 7',o:'Luca',tot:8900,chg:0,c:[3366,-3468,891,-1121,460,1535,2058],pr:[90,79,83,79,83,72,76,227],g:1,b:{ch:'Spurs',sc:'Luka Dončić',mvp:'Victor Wembanyama'}}];
-const CATS=['FGM','FGA','FTM','FTA','3PM','REB','AST'],BETS=[['ch','Champion'],['sc','Scoring'],['mvp','MVP']];
+ {id:'lou',gp:[29,27,23,32,32,33,23,77],n:'Big Boy Lou',o:'Lou',tot:10874,chg:89,c:[4066,-4358,1179,-1413,568,1635,2920,1228,624,-1388,5813],pr:[100,93,79,110,110,114,79,265],g:1,b:{ch:'Spurs',sc:'Shai Gilgeous-Alexander',mvp:'Nikola Jokić'}},
+ {id:'eric',gp:[26,28,28,31,27,28,27,72],n:"Eric's Punani Destroyers",o:'Eric',tot:10701,chg:43,c:[3934,-4075,1149,-1465,463,1917,2838,1228,716,-1550,5546],you:1,pr:[90,97,97,107,93,97,93,248],b:{ch:'Thunder',sc:'Shai Gilgeous-Alexander',mvp:'Victor Wembanyama'}},
+ {id:'vas',gp:[34,28,28,25,26,28,23,75],n:'Vaseline Jackin to your girl',o:'Jeffrey',tot:9999,chg:28,c:[3676,-3904,1091,-1349,484,1512,2582,1148,756,-1248,5251],pr:[117,97,97,86,90,97,79,259],g:1,b:{ch:'Heat',sc:'Anthony Edwards',mvp:'Shai Gilgeous-Alexander'}},
+ {id:'kiki',gp:[34,31,26,31,30,27,20,60],n:"Kiki'sBBC",o:'Kilian',tot:9670,chg:36,c:[3488,-3645,892,-1125,495,1548,2180,1304,836,-1178,4875],pr:[117,107,90,107,103,93,69,207],b:{ch:'Spurs',sc:'Giannis Antetokounmpo',mvp:'Victor Wembanyama'}},
+ {id:'gan',gp:[26,23,24,23,24,21,22,66],n:'Ganetz in 7',o:'Luca',tot:8900,chg:0,c:[3366,-3468,891,-1121,460,1535,2058,976,476,-990,4717],pr:[90,79,83,79,83,72,76,227],g:1,b:{ch:'Spurs',sc:'Luka Dončić',mvp:'Victor Wembanyama'}}];
+const CATS=['FGM','FGA','FTM','FTA','3PM','REB','AST','STL','BLK','TO','PTS'],BETS=[['ch','Champion'],['sc','Scoring'],['mvp','MVP']];
 const POS=['PG','SG','SF','PF','C','G','F','UTIL'];let L=82;
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fmt=n=>n.toLocaleString('de-DE');
@@ -177,7 +177,7 @@ function draw(){
  document.getElementById('tab').innerHTML='<thead><tr><th>#</th><th>Team</th><th>ESPN</th><th>Bonus</th><th>Gesamt</th><th>Pkt/Spiel</th><th>Spiele</th><th>Rückstand</th><th>Max.</th><th>Heute</th></tr></thead><tbody>'+t.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.n)}</b>${x.you?'<span class="tag">Du</span>':''}<br><small style="color:var(--mut)">${esc(x.o)}</small></td><td>${fmt(x.p)}</td><td>${x.bonus?'+'+fmt(x.bonus):'–'}</td><td><b class="num" style="font-size:20px">${fmt(x.g)}</b></td><td style="${x.ppg===bestP?'color:var(--or);font-weight:600':''}">${x.ppg.toFixed(1).replace('.',',')}</td><td>${x.n_gp}</td><td>${i?'−'+fmt(top-x.g):'–'}</td><td>${fmt(x.max)}</td><td style="color:${x.chg?'#2f9e44':'var(--mut)'}">+${x.chg}</td></tr>`).join('')+'</tbody>';
  document.getElementById('seg').innerHTML=[82,90,100].map(v=>`<button type="button" data-l="${v}" aria-pressed="${v===L}">${v} Spiele${v===82?' (aktuell)':''}</button>`).join('');
  document.getElementById('lim').innerHTML='<thead><tr><th>#</th><th>Team</th><th>Positionen drüber</th><th>Spiele zu viel</th>'+POS.map(p=>`<th>${p}</th>`).join('')+'</tr></thead><tbody>'+BASE.map((x,i)=>{const d=x.pr.map((v,j)=>v-(j===7?3*L:L));const n=d.filter(v=>v>0).length,s=d.filter(v=>v>0).reduce((a,b)=>a+b,0);return`<tr><td>${i+1}</td><td><b>${esc(x.n)}</b>${x.you?'<span class="tag">Du</span>':''}${x.g?'<br><span class="guess">Zuordnung geschätzt</span>':''}</td><td class="cnt" style="color:${n?'#d9480f':'#2f9e44'}">${n} / 8</td><td class="cnt" style="color:${n?'#d9480f':'#2f9e44'}">${s?'+'+s:'0'}</td>`+d.map((v,j)=>`<td class="cell ${v>0?'over':'under'}"><b>${v>0?'+':v<0?'−':'±'}${Math.abs(v)}</b><small>${x.pr[j]} proj.</small></td>`).join('')+'</tr>'}).join('')+'</tbody>';
- document.getElementById('cat').innerHTML='<thead><tr><th>#</th><th>Team</th>'+CATS.map(c=>`<th>${c}</th>`).join('')+'<th>Rest</th></tr></thead><tbody>'+BASE.map((x,i)=>{const best=CATS.map((_,j)=>Math.max(...BASE.map(y=>y.c[j])));return`<tr><td>${i+1}</td><td>${esc(x.n)}</td>`+x.c.map((v,j)=>`<td style="${v===best[j]?'color:var(--or);font-weight:600':''}">${fmt(v)}</td>`).join('')+`<td>${fmt(x.tot-x.c.reduce((a,b)=>a+b,0))}</td></tr>`}).join('')+'</tbody>';
+ document.getElementById('cat').innerHTML='<thead><tr><th>#</th><th>Team</th>'+CATS.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>'+BASE.map((x,i)=>{const best=CATS.map((_,j)=>Math.max(...BASE.map(y=>y.c[j])));return`<tr><td>${i+1}</td><td>${esc(x.n)}</td>`+x.c.map((v,j)=>`<td style="${v===best[j]?'color:var(--or);font-weight:600':''}">${fmt(v)}</td>`).join('')+'</tr>'}).join('')+'</tbody>';
 }
 document.getElementById('bets').innerHTML=BASE.map(t=>`<div class="bet"><h3>${esc(t.n)}</h3>`+BETS.map(([k,l])=>`<label>${l}<input type="text" id="${t.id}_${k}" data-t="${t.id}" data-k="${k}" placeholder="Tipp eintragen"><input type="checkbox" id="${t.id}_${k}_ok" data-t="${t.id}" data-k="${k}_ok" aria-label="${l}-Tipp richtig"></label>`).join('')+'</div>').join('');
 document.getElementById('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;L=+b.dataset.l;draw()});
